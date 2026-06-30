@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LighterPack Pro - 輕量化打包管家</title>
+    <style>
+        :root {
+            --primary: #8c6239;          /* 主色：深咖啡色 */
+            --bg: #efebe4;               /* 畫布底層：淺咖啡色 */
+            --panel-bg: #e4ded5;         /* 控制面板區 */
+            --main-cat-bg: #d7cebf;      /* 大項區域 */
+            --sub-cat-bg: #f5f2eb;       /* 小項區域 */
+            --gear-row-bg: #ffffff;      /* 裝備項目列 */
+            --text: #3e2723;             /* 文字 */
+            --border: #cbc0ae;           /* 邊框線條色 */
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        h1, h2, h3, h4 { margin-top: 0; color: var(--text); }
+        
+        .panel {
+            background: var(--panel-bg);
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(62, 39, 35, 0.05);
+            border: 1px solid var(--border);
+            transition: all 0.2s ease-in-out;
+        }
+        
+        input, select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            background-color: #ffffff;
+            color: var(--text);
+        }
+        input:focus, select:focus { outline: 2px solid var(--primary); }
+        
+        button {
+            background-color: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s ease;
+        }
+        button:hover { background-color: #6d4c41; }
+        .btn-sm { padding: 4px 8px; font-size: 12px; }
+        .btn-danger { background-color: #b03a2e; color: #ffffff; }
+        .btn-danger:hover { background-color: #78281f; }
+        .btn-secondary { background-color: #797d7f; }
+        .btn-secondary:hover { background-color: #5d6d7e; }
+        .btn-success { background-color: #2e7d32; }
+        .btn-success:hover { background-color: #1b5e20; }
+        
+        .top-management {
+            grid-column: 1 / span 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel-bg);
+            padding: 15px 20px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+        }
+
+        .chart-container {
+            grid-column: 1 / span 2; 
+            background: var(--panel-bg);
+            border-radius: 14px;
+            padding: 15px 20px;
+            border: 1px solid var(--border);
+            margin-bottom: 5px;
+        }
+        .weight-bar {
+            display: flex;
+            height: 32px;
+            width: 100%;
+            background-color: #d1cbc0;
+            border-radius: 8px;
+            overflow: visible; 
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
+            margin-top: 10px;
+        }
+        .bar-segment { height: 100%; position: relative; cursor: pointer; transition: filter 0.1s ease; }
+        .bar-segment:hover { filter: brightness(0.9); z-index: 10; }
+        
+        .bar-segment .tooltip {
+            visibility: hidden; width: 240px; background-color: #1e293b; color: #ffffff;
+            text-align: left; border-radius: 8px; padding: 12px; position: absolute;
+            z-index: 99; top: 40px; left: 50%; transform: translateX(-50%);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4); font-size: 13px; line-height: 1.5;
+            opacity: 0; transition: opacity 0.15s ease, visibility 0.15s ease; pointer-events: none; 
+        }
+        .bar-segment:hover .tooltip { visibility: visible; opacity: 1; }
+
+        .main-category { border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; background: var(--main-cat-bg); }
+        .sub-category { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; margin-left: 20px; background: var(--sub-cat-bg); }
+        
+        .gear-item-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 12px; background: var(--gear-row-bg);
+            border: 1px solid rgba(203, 192, 174, 0.5); border-radius: 6px; font-size: 14px; margin-top: 6px;
+        }
+        
+        .left-list-gear-meta {
+            display: flex;
+            align-items: center;
+            min-width: 285px;          
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .left-list-gear-name {
+            font-weight: 500;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .left-list-gear-weight {
+            color: #5d4037;
+            font-weight: bold;
+            width: 75px;               
+            text-align: right;         
+            flex-shrink: 0;
+        }
+
+        .trip-title-area { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .color-indicator { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+        .weight-badge { background: #6d4c41; color: #ffffff; padding: 2px 7px; border-radius: 20px; font-size: 12px; font-weight: bold; margin-left: 6px; }
+        .group-badge { background: #2e7d32; color: #ffffff; padding: 2px 7px; border-radius: 20px; font-size: 12px; font-weight: bold; margin-left: 6px; }
+        .tag { background: #e0d4c3; color: #5d4037; padding: 1px 5px; border-radius: 4px; font-size: 11px; margin-left: 2px; font-weight: 500; }
+        
+        .property-list-item { 
+            display: inline-flex; align-items: center; background: #d7ccc8; color: #4e342e; padding: 4px 10px; border-radius: 15px; margin: 4px; font-size: 13px; font-weight: 500; 
+        }
+        .delete-prop-btn { background: none; border: none; color: #b03a2e; cursor: pointer; font-weight: bold; margin-left: 6px; padding: 0 2px; font-size: 12px; }
+        .delete-prop-btn:hover { color: #78281f; }
+
+        .flex-box { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        
+        .panel-header-toggle { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+        .panel-header-toggle:hover h2 { color: var(--primary); }
+        .toggle-btn-text { font-size: 12px; color: var(--primary); font-weight: bold; background: rgba(140, 98, 57, 0.1); padding: 2px 6px; border-radius: 4px; }
+
+        .fold-btn { background: none; border: none; color: var(--primary); font-weight: bold; cursor: pointer; padding: 0 4px; font-size: 14px; }
+
+        /* 裝備選取區雙列樣式 */
+        .gear-pool-item { 
+            display: flex; 
+            flex-direction: column;     
+            padding: 8px 10px;          
+            border: 1px solid #cbc0ae; 
+            border-radius: 6px; 
+            margin-bottom: 5px;         
+            background: #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+            gap: 4px;
+        }
+        .compact-input-name {
+            margin: 0; 
+            padding: 2px 4px; 
+            font-weight: 600; 
+            font-size: 13px;
+            border: none; 
+            border-bottom: 1px solid transparent; 
+            background: none; 
+            flex: 1;
+            min-width: 0;               
+            color: var(--text);
+            transition: all 0.15s ease;
+        }
+        .compact-input-name:focus {
+            outline: none;
+            border-bottom: 1px solid var(--primary) !important;
+            background: #fdfbf7 !important;
+        }
+        .compact-input-weight {
+            margin: 0; 
+            padding: 0;                 
+            width: 52px;                
+            font-size: 13px;
+            font-weight: 500;
+            border: none; 
+            border-bottom: 1px solid transparent; 
+            background: none; 
+            text-align: right;          
+            color: var(--text);
+            height: 18px;               
+            line-height: 18px;          
+            box-sizing: border-box;
+            flex-shrink: 0;             
+            transition: all 0.15s ease;
+        }
+        .compact-input-weight:focus {
+            outline: none;
+            border-bottom: 1px solid var(--primary) !important;
+            background: #fdfbf7 !important;
+        }
+        .compact-select-target {
+            margin: 0; 
+            padding: 2px 4px; 
+            font-size: 11px;            
+            height: 22px;
+            max-width: 110px;           
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+        .compact-action-btn {
+            padding: 0; 
+            font-size: 13px; 
+            font-weight: bold;
+            height: 22px; 
+            width: 24px;                
+            border-radius: 4px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==========================================================================
+           🎨 直向旋轉文字側邊書籤排版（修復收折與點擊展開核心機制）
+           ========================================================================== */
+        #rightMainPanel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+        
+        .vertical-collapsed-label {
+            display: none; /* 預設展開時完全不顯示 */
+        }
+
+        /* 面板處於收折書籤狀態時的控制樣式 */
+        .panel.bookmark-collapsed {
+            padding: 18px 8px !important;
+            width: 36px !important;
+            min-width: 36px !important;
+            max-width: 36px !important;
+            align-self: end;          
+            background: #d8cfc0 !important;
+            border-left: 4px solid var(--primary) !important;
+            border-radius: 8px 0 0 8px !important; 
+            box-shadow: -2px 2px 6px rgba(0,0,0,0.08) !important;
+            cursor: pointer;
+        }
+        
+        /* 收折狀態下，隱藏原本內部所有的排列元素 */
+        .panel.bookmark-collapsed .panel-header-toggle,
+        .panel.bookmark-collapsed .collapsible-body-content {
+            display: none !important;
+        }
+        
+        /* 收折狀態下，強制顯現直向旋轉的書籤文字 */
+        .panel.bookmark-collapsed .vertical-collapsed-label {
+            display: flex !important;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: auto;
+            margin: 0 auto;
+            gap: 10px;
+            user-select: none;
+        }
+        
+        .panel.bookmark-collapsed .vertical-collapsed-label h2 {
+            font-size: 14px !important;
+            font-weight: bold;
+            letter-spacing: 3px;
+            margin: 0;
+            white-space: nowrap;
+            color: var(--text);
+        }
+
+        .panel.bookmark-collapsed .vertical-collapsed-label .expand-hint {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--primary);
+            background: rgba(140, 98, 57, 0.15);
+            padding: 6px 3px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        /* 打勾清點模式排版樣式 */
+        .step-checklist-container { margin-top: 15px; background: #ffffff; border-radius: 10px; padding: 20px; border: 1px solid var(--border); }
+        .step-main-row { font-size: 16px; font-weight: bold; padding: 10px; margin-top: 12px; border-radius: 6px; display: flex; align-items: center; gap: 8px; }
+        .step-sub-section { margin-left: 24px; border-left: 2px dashed var(--border); padding-left: 14px; }
+        .step-sub-row { font-size: 14px; font-weight: 600; padding: 6px 0; margin-top: 6px; color: var(--primary); display: flex; align-items: center; justify-content: space-between; }
+        .step-gear-row { display: flex; align-items: center; justify-content: space-between; background: #fdfdfd; border: 1px solid #eef0f2; padding: 8px 12px; border-radius: 6px; margin-top: 4px; font-size: 14px; transition: all 0.2s ease; }
+        .step-gear-row:hover { background: #f5f2eb; }
+        .checked-text { text-decoration: line-through !important; color: #94a3b8 !important; }
+        .checked-bg { opacity: 0.65; background-color: #f1f5f9 !important; }
+
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.4); align-items: center; justify-content: center; }
+        .modal-content { background-color: var(--sub-cat-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border); width: 340px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    </style>
+</head>
+<body>
+
+    <div class="top-management">
+        <div class="flex-box">
+            <label style="font-weight: bold;">🗺️ 選擇旅行行程：</label>
+            <select id="tripSelect" onchange="switchTrip()" style="margin:0;"></select>
+            <button class="btn-sm" onclick="openNewTripModal()">＋新增行程清單</button>
+            <button class="btn-sm btn-danger" onclick="deleteCurrentTrip()">🗑️ 刪除目前行程</button>
+        </div>
+        <div class="flex-box">
+            <button class="btn-sm btn-success" id="toggleChecklistBtn" onclick="toggleChecklistMode()">📋 開始清點打包</button>
+            <button class="btn-sm btn-secondary" onclick="exportData()">💾 輸出目前清單備份</button>
+            <button class="btn-sm btn-secondary" onclick="document.getElementById('importFile').click()">📂 匯入資料</button>
+            <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin:0;">📊 大項重量占比統計 (計算個人分攤總重: <span id="totalWeightLabel">0</span>g)</h3>
+            <span style="font-size: 12px; color: #5d4037;">💡 若有設團體均分裝備，此處將自動扣除他人分攤之重量</span>
+        </div>
+        <div id="weightBarChart" class="weight-bar"></div>
+    </div>
+
+    <div class="panel" id="leftMainPanel">
+        <div class="trip-title-area" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <h2 id="tripTitleLabel" style="margin:0;">我的當前打包清單</h2>
+                <button id="editTripTitleBtn" class="btn-sm btn-secondary" onclick="renameTripTitle()">✏️ 修改名稱</button>
+            </div>
+            <button id="printPdfBtn" class="btn-sm btn-secondary" style="display: none; background-color: #3e2723;" onclick="window.print()">🖨️ 輸出 PDF 檢查表</button>
+        </div>
+        <div id="listEditControls" style="margin-bottom: 15px;">
+            <input type="text" id="newMainCatName" placeholder="輸入大項名稱 (如：睡眠系統)">
+            <button onclick="addMainCategory()">新增大項種類</button>
+        </div>
+        
+        <div id="packingListContainer"></div>
+    </div>
+
+    <div id="rightMainPanel">
+        
+        <div class="panel" id="panelGearPool" onclick="handlePanelClick(event, 'panelGearPool')">
+            <div class="vertical-collapsed-label">
+                <h2>🔍 裝備選取區</h2>
+                <span class="expand-hint">🎯 點擊展開</span>
+            </div>
+            <div class="panel-header-toggle" onclick="toggleBookmarkSection('panelGearPool'); event.stopPropagation();">
+                <h2>🔍 裝備選取區</h2>
+                <span class="toggle-btn-text">▤ 收折書籤</span>
+            </div>
+            <div class="collapsible-body-content" style="margin-top: 15px;">
+                <div style="margin-bottom: 12px;">
+                    <label>依性質篩選：</label>
+                    <select id="filterPropertySelect" onchange="renderGearPool()" style="margin:0;">
+                        <option value="all">顯示全部裝備</option>
+                    </select>
+                </div>
+                <div id="gearPoolContainer"></div>
+            </div>
+        </div>
+
+        <div class="panel" id="panelAddGear" onclick="handlePanelClick(event, 'panelAddGear')">
+            <div class="vertical-collapsed-label">
+                <h2>➕ 新增倉庫裝備</h2>
+                <span class="expand-hint">🎯 點擊展開</span>
+            </div>
+            <div class="panel-header-toggle" onclick="toggleBookmarkSection('panelAddGear'); event.stopPropagation();">
+                <h2>➕ 新增裝備至倉庫</h2>
+                <span class="toggle-btn-text">▤ 收折書籤</span>
+            </div>
+            <div class="collapsible-body-content" style="margin-top: 15px; display: flex; flex-direction: column;">
+                <input type="text" id="gearName" placeholder="裝備名稱">
+                <input type="number" step="any" id="gearWeight" placeholder="重量 (g)">
+                <label style="font-size: 14px; margin-bottom: 5px;">選擇裝備性質：</label>
+                <div id="gearPropertyCheckboxes" style="margin-bottom: 10px;"></div>
+                <button onclick="createGearItem()">存入裝備庫</button>
+            </div>
+        </div>
+
+        <div class="panel" id="panelManageProp" onclick="handlePanelClick(event, 'panelManageProp')">
+            <div class="vertical-collapsed-label">
+                <h2>🏷️ 裝備性質管理</h2>
+                <span class="expand-hint">🎯 點擊展開</span>
+            </div>
+            <div class="panel-header-toggle" onclick="toggleBookmarkSection('panelManageProp'); event.stopPropagation();">
+                <h2>🏷️ 裝備性質管理</h2>
+                <span class="toggle-btn-text">▤ 收折書籤</span>
+            </div>
+            <div class="collapsible-body-content" style="margin-top: 15px;">
+                <div class="flex-box">
+                    <input type="text" id="newPropertyName" placeholder="新性質 (如：UL / 冬季)">
+                    <button onclick="addProperty()">新增性質</button>
+                </div>
+                <div id="propertyContainer" style="margin-top: 10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="newTripModal" class="modal">
+        <div class="modal-content" style="width:360px;">
+            <h3 style="margin-bottom: 12px;">➕ 新增行程打包清單</h3>
+            <input type="text" id="modalNewTripName" placeholder="請輸入新行程清單主題名稱" style="width:100%; box-sizing:border-box;">
+            
+            <label style="font-size: 13px; font-weight: bold; margin-top: 12px; display:block;">📋 選擇複製的清單分類架構？</label>
+            <select id="modalCopyStructureSelect" style="width:100%; margin-top:5px; margin-bottom: 15px;"></select>
+            
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button class="btn-secondary" onclick="closeNewTripModal()">❌ 否，取消關閉</button>
+                <button onclick="submitNewTrip()">✔️ 是，確認建立</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="editPropModal" class="modal">
+        <div class="modal-content">
+            <h3 id="modalGearName" style="margin-bottom:12px;">修改裝備性質</h3>
+            <input type="hidden" id="modalGearId">
+            <div id="modalCheckboxes" style="margin-bottom: 15px; display:flex; flex-direction:column; gap:8px;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button class="btn-secondary" onclick="closeModal()">取消</button>
+                <button onclick="saveGearProperties()">儲存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const catColors = ['#388e3c', '#1976d2', '#f57c00', '#d81b60', '#7b1fa2', '#fbc02d', '#0097a7', '#e53935'];
+
+        function hexToRgba(hex, alpha) {
+            hex = hex.replace('#', '');
+            const r = parseInt(hex.substring(0, 2), 16);
+            const g = parseInt(hex.substring(2, 4), 16);
+            const b = parseInt(hex.substring(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function getSmartIcon(name) {
+            if (!name) return '🦮';
+            if (name.includes('羽絨外套')) return '🧥';
+            if (name.includes('帳') || name.includes('客廳') || name.includes('天幕')) return '⛺';
+            if (name.includes('睡袋') || name.includes('睡墊') || name.includes('充氣墊')) return '🛌';
+            if (name.includes('襪')) return '🧦';
+            if (name.includes('鞋') || name.includes('越野鞋') || name.includes('跑鞋')) return '👟';
+            if (name.includes('雨衣')) return '☔';
+            if (name.includes('衣') || name.includes('風衣') || name.includes('排汗') || name.includes('底層')) return '👕';
+            if (name.includes('褲') || name.includes('短褲') || name.includes('緊身褲')) return '🩳';
+            if (name.includes('帽') || name.includes('頭巾')) return '🧢';
+            if (name.includes('手套')) return '🤚';
+            if (name.includes('包') || name.includes('背包') || name.includes('野跑背心')) return '🏔️';
+            if (name.includes('杖') || name.includes('登山杖')) return '🦯';
+            if (name.includes('燈') || name.includes('頭燈') || name.includes('營燈')) return '🔦';
+            if (name.includes('電') || name.includes('行動電源') || name.includes('線')) return '🔋';
+            if (name.includes('錶') || name.includes('GPS')) return '⌚';
+            if (name.includes('爐') || name.includes('攻頂爐')) return '🔥';
+            if (name.includes('鍋') || name.includes('鈦碗') || name.includes('杯') || name.includes('餐具')) return '🥣';
+            if (name.includes('瓦斯')) return '🛢️';
+            if (name.includes('水') || name.includes('濾水') || name.includes('軟水袋') || name.includes('水壺')) return '💧';
+            if (name.includes('藥') || name.includes('急救')) return '🩹';
+            if (name.includes('刷') || name.includes('膏') || name.includes('肥皂') || name.includes('毛巾')) return '🪥';
+            if (name.includes('刀') || name.includes('剪') || name.includes('工具')) return '🛠️';
+            if (name.includes('證') || name.includes('錢') || name.includes('護照')) return '💳';
+            return '🦮';
+        }
+
+        let appState = {
+            currentTripId: 't1',
+            properties: ['保暖', '睡眠', '防曬', '醫療', '排汗', '炊具', '雨具'],
+            collapsedSubs: {}, 
+            gearRepository: [
+                { id: 'g1', name: '輕量單人帳', weight: 850, props: ['睡眠'], lastSelectedTarget: 'm1|s1' },
+                { id: 'g2', name: '羽絨睡袋 -10C', weight: 1100, props: ['睡眠'], lastSelectedTarget: 'm1|s2' },
+                { id: 'g3', name: '鈦合金攻頂爐', weight: 45, props: ['炊具'], lastSelectedTarget: '' }
+            ],
+            trips: {
+                't1': {
+                    title: '我的當前打包清單',
+                    packingList: [
+                        {
+                            id: 'm1',
+                            name: '睡眠系統',
+                            isGroupGear: false,
+                            groupPeopleCount: 1,
+                            subCategories: [
+                                { id: 's1', name: '帳篷類', items: [{ repoId: 'g1', count: 1, note: '' }] },
+                                { id: 's2', name: '睡墊睡袋類', items: [{ repoId: 'g2', count: 1, note: '' }] }
+                            ]
+                        }
+                    ]
+                }
+            }
+        };
+
+        let isChecklistMode = false; 
+
+        window.onload = function() { loadFromLocalStorage(); renderAll(); };
+        
+        // 修復：正確切換收折樣式 Class
+        function toggleBookmarkSection(panelId) {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            panel.classList.toggle('bookmark-collapsed');
+        }
+
+        // 修復：點擊已被收折的直向長條區塊任何地方，直接一鍵展開
+        function handlePanelClick(event, panelId) {
+            const panel = document.getElementById(panelId);
+            if (panel && panel.classList.contains('bookmark-collapsed')) {
+                panel.classList.remove('bookmark-collapsed');
+                event.stopPropagation(); // 阻止事件重疊觸發
+            }
+        }
+        
+        function saveToLocalStorage() { localStorage.setItem('lighterpack_pro_state', JSON.stringify(appState)); }
+        
+        function sanitizeDataStructure(stateObj) {
+            if (!stateObj || typeof stateObj !== 'object') return stateObj;
+            if (!stateObj.collapsedSubs) stateObj.collapsedSubs = {};
+            if (!stateObj.properties) stateObj.properties = [];
+            if (!stateObj.gearRepository) stateObj.gearRepository = [];
+            if (!stateObj.trips || Object.keys(stateObj.trips).length === 0) {
+                stateObj.trips = { 't1': { title: '我的當前打包清單', packingList: [] } };
+            }
+            if (!stateObj.currentTripId || !stateObj.trips[stateObj.currentTripId]) {
+                stateObj.currentTripId = Object.keys(stateObj.trips)[0];
+            }
+            
+            Object.keys(stateObj.trips).forEach(tId => {
+                const trip = stateObj.trips[tId];
+                if (!trip.packingList) trip.packingList = [];
+                trip.packingList.forEach(m => {
+                    if (m.isGroupGear === undefined) m.isGroupGear = false;
+                    if (m.groupPeopleCount === undefined || m.groupPeopleCount < 1) m.groupPeopleCount = 1;
+                    if (!m.subCategories) m.subCategories = [];
+                    m.subCategories.forEach(s => {
+                        if (!s.items) s.items = [];
+                    });
+                });
+            });
+            return stateObj;
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('lighterpack_pro_state');
+            if (saved) { 
+                try { 
+                    let parsed = JSON.parse(saved); 
+                    appState = sanitizeDataStructure(parsed);
+                } catch(e) { console.error("LocalStorage 讀取失敗"); } 
+            }
+        }
+
+        function renderAll() {
+            renderTripSelect();
+            const currentList = getCurrentPackingList();
+            const titleLabel = document.getElementById('tripTitleLabel');
+            if(titleLabel) titleLabel.innerText = appState.trips[appState.currentTripId]?.title || "未命名清單";
+            renderProperties();
+            renderGearPropertyCheckboxes();
+            renderFilterSelect();
+            renderGearPool();
+            if (isChecklistMode) renderStepChecklist(); else renderPackingList();
+            renderChart();
+        }
+
+        function getCurrentPackingList() { 
+            if (!appState.trips || Object.keys(appState.trips).length === 0) {
+                appState.trips = { 't1': { title: '我的當前打包清單', packingList: [] } };
+                appState.currentTripId = 't1';
+            }
+            if (!appState.currentTripId || !appState.trips[appState.currentTripId]) {
+                appState.currentTripId = Object.keys(appState.trips)[0];
+            }
+            return appState.trips[appState.currentTripId]?.packingList || []; 
+        }
+        
+        function getSubCategoryWeight(subCat) { 
+            if (!subCat || !subCat.items) return 0;
+            return subCat.items.reduce((sum, item) => { 
+                const gear = appState.gearRepository.find(g => g.id === item.repoId); 
+                return sum + (gear ? gear.weight * item.count : 0); 
+            }, 0); 
+        }
+        
+        function getMainCategoryWeight(mainCat, applyGroupSharing = true) { 
+            if (!mainCat || !mainCat.subCategories) return 0;
+            const rawWeight = mainCat.subCategories.reduce((sum, subCat) => sum + getSubCategoryWeight(subCat), 0); 
+            if (applyGroupSharing && mainCat.isGroupGear && mainCat.groupPeopleCount > 1) {
+                return (rawWeight / mainCat.groupPeopleCount); 
+            }
+            return rawWeight;
+        }
+        
+        function getTotalWeight() { 
+            const rawTotal = getCurrentPackingList().reduce((sum, mainCat) => sum + getMainCategoryWeight(mainCat, true), 0);
+            return Number(rawTotal.toFixed(2)); 
+        }
+
+        function renderChart() {
+            const chart = document.getElementById('weightBarChart');
+            if(!chart) return;
+            const totalWeight = getTotalWeight();
+            const label = document.getElementById('totalWeightLabel');
+            if(label) label.innerText = totalWeight;
+            chart.innerHTML = '';
+            const currentList = getCurrentPackingList();
+
+            if (totalWeight === 0 || currentList.length === 0) {
+                chart.innerHTML = '<div style="width:100%; text-align:center; line-height:32px; color:#5d4037; font-size:12px;">尚無重量數據。</div>';
+                return;
+            }
+
+            currentList.forEach((mainCat, idx) => {
+                const sharedWeight = getMainCategoryWeight(mainCat, true);
+                if (sharedWeight === 0) return;
+                const percentage = (sharedWeight / totalWeight) * 100;
+                const segment = document.createElement('div');
+                segment.className = 'bar-segment';
+                segment.style.width = `${percentage}%`;
+                segment.style.backgroundColor = catColors[idx % catColors.length];
+
+                let subDetailsHtml = '';
+                mainCat.subCategories.forEach(subCat => {
+                    let subW = getSubCategoryWeight(subCat);
+                    if(mainCat.isGroupGear && mainCat.groupPeopleCount > 1) subW = (subW / mainCat.groupPeopleCount);
+                    subDetailsHtml += `<div>• ${subCat.name}: <b>${Number(subW.toFixed(1))}g</b></div>`;
+                });
+
+                segment.innerHTML = `<div class="tooltip"><div style="border-bottom:1px solid #efebe4; margin-bottom:6px; padding-bottom:4px;"><b>📁 ${mainCat.name}${mainCat.isGroupGear ? ' (👥團體分攤)' : ''} : ${Number(sharedWeight.toFixed(1))}g</b> (${percentage.toFixed(1)}%)</div>${subDetailsHtml}</div>`;
+                chart.appendChild(segment);
+            });
+        }
+
+        function renderGearPool() {
+            const filterSelect = document.getElementById('filterPropertySelect');
+            const container = document.getElementById('gearPoolContainer'); 
+            if (!container) return;
+            
+            const filterValue = filterSelect ? filterSelect.value : 'all';
+            container.innerHTML = '';
+            
+            const filteredGear = appState.gearRepository.filter(gear => filterValue === 'all' || gear.props.includes(filterValue));
+            if (filteredGear.length === 0) { container.innerHTML = '<p style="color: #6d4c41; font-size: 14px;">無符合此性質的裝備</p>'; return; }
+            
+            const currentList = getCurrentPackingList();
+            const validTargets = [];
+            currentList.forEach(m => m.subCategories.forEach(s => validTargets.push(`${m.id}|${s.id}`)));
+
+            filteredGear.forEach(gear => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'gear-pool-item';
+                let chosen = gear.lastSelectedTarget && validTargets.includes(gear.lastSelectedTarget) ? gear.lastSelectedTarget : (validTargets.length > 0 ? validTargets[0] : '');
+                
+                let targetOptions = '';
+                currentList.forEach((mainCat, mainIdx) => {
+                    const color = catColors[mainIdx % catColors.length];
+                    const optionStyle = `style="background-color: ${hexToRgba(color, 0.25)}; color: #3e2723; font-weight: 500;"`;
+                    mainCat.subCategories.forEach(subCat => {
+                        const optionValue = `${mainCat.id}|${subCat.id}`;
+                        targetOptions += `<option value="${optionValue}" ${chosen === optionValue ? 'selected' : ''} ${optionStyle}>${mainCat.name} ➔ ${subCat.name}</option>`;
+                    });
+                });
+
+                itemDiv.innerHTML = `
+                    <div style="display:flex; align-items:center; width:100%; gap:4px; min-width:0;">
+                        <span style="font-size:14px; flex-shrink:0; user-select:none; display:inline-flex; align-items:center; width:16px; justify-content:center;">${getSmartIcon(gear.name)}</span>
+                        <input type="text" class="compact-input-name" value="${gear.name}" onchange="updateMasterGearName('${gear.id}', this.value)">
+                        
+                        <div style="display:inline-flex; align-items:center; flex-shrink:0; height:18px; margin-right:2px;">
+                            <input type="number" step="any" class="compact-input-weight" value="${gear.weight}" onchange="updateMasterGearWeight('${gear.id}', this.value)">
+                            <span style="font-size:12px; color:#797d7f; font-weight:500; margin-left:1px;">g</span>
+                        </div>
+                        
+                        <select id="targetSelect_${gear.id}" class="compact-select-target" onchange="updateGearMemory('${gear.id}', this.value)">
+                            ${targetOptions || '<option value="">未建小項</option>'}
+                        </select>
+                        <button class="compact-action-btn" style="background-color:var(--primary); color:#fff;" onclick="pullGearToTarget('${gear.id}')" title="加入清單">＋</button>
+                    </div>
+                    
+                    <div style="display:flex; align-items:center; justify-content:space-between; width:100%; box-sizing:border-box;">
+                        <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+                            <button class="compact-action-btn btn-secondary" style="height:18px; width:22px; font-size:11px; background-color:#a19482;" onclick="openEditPropModal('${gear.id}'); event.stopPropagation();" title="編輯裝備性質標籤">🏷️</button>
+                            <div style="display:flex; align-items:center; gap:2px; overflow:hidden; white-space:nowrap;">
+                                ${gear.props.map(p => `<span class="tag" style="font-size:10px; padding:0px 4px;" title="${p}">${p}</span>`).join('')}
+                            </div>
+                        </div>
+                        <button class="compact-action-btn btn-danger" style="height:18px; width:24px; font-size:11px;" onclick="deleteGearFromRepo('${gear.id}'); event.stopPropagation();" title="從倉庫永久刪除此裝備">🗑️</button>
+                    </div>`;
+                container.appendChild(itemDiv);
+            });
+        }
+
+        function updateMasterGearName(id, val) {
+            const gear = appState.gearRepository.find(g => g.id === id);
+            if(gear && val.trim()) { gear.name = val.trim(); saveToLocalStorage(); renderPackingList(); }
+        }
+        function updateMasterGearWeight(id, val) {
+            const gear = appState.gearRepository.find(g => g.id === id);
+            if(gear) { gear.weight = parseFloat(val) || 0; saveToLocalStorage(); renderPackingList(); renderChart(); }
+        }
+
+        function toggleSubCollapse(subId) {
+            appState.collapsedSubs[subId] = !appState.collapsedSubs[subId];
+            saveToLocalStorage();
+            if (isChecklistMode) renderStepChecklist(); else renderPackingList();
+        }
+
+        function renderPackingList() {
+            const container = document.getElementById('packingListContainer'); 
+            if(!container) return;
+            container.innerHTML = '';
+            const currentList = getCurrentPackingList();
+            if (currentList.length === 0) { container.innerHTML = '<p style="color: #5d4037; font-weight: 500;">目前清單空空如也，請先在左側建立大項種類與小項。</p>'; return; }
+
+            currentList.forEach((mainCat, idx) => {
+                const totalW = getMainCategoryWeight(mainCat, false); 
+                const sharedW = getMainCategoryWeight(mainCat, true);  
+                const assignedColor = catColors[idx % catColors.length];
+                
+                const mainDiv = document.createElement('div');
+                mainDiv.className = 'main-category';
+                mainDiv.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(0,0,0,0.08); padding-bottom:8px;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <span class="color-indicator" style="background-color: ${assignedColor};"></span>
+                            <h3 style="margin:0;">📁 ${mainCat.name}</h3> 
+                            <span class="weight-badge">${Number(totalW.toFixed(1))}g</span>
+                            ${mainCat.isGroupGear ? `<span class="group-badge">👤 人均: ${Number(sharedW.toFixed(1))}g (${mainCat.groupPeopleCount}人分攤)</span>` : ''}
+                            <button class="btn-sm btn-secondary" onclick="renameMainCategory('${mainCat.id}')">✏️</button>
+                            <button class="btn-sm btn-danger" onclick="deleteMainCategory('${mainCat.id}')">🗑️</button>
+                        </div>
+                        <div class="flex-box" style="background:rgba(255,255,255,0.4); padding:4px 8px; border-radius:6px; font-size:12px;">
+                            <label style="cursor:pointer; font-weight:bold;"><input type="checkbox" ${mainCat.isGroupGear ? 'checked' : ''} onchange="toggleGroupGearSharing('${mainCat.id}', this.checked)"> 👥 團體裝備均分</label>
+                            ${mainCat.isGroupGear ? `分攤人數: <input type="number" min="2" value="${mainCat.groupPeopleCount || 2}" style="width:38px; margin:0; padding:2px; font-size:11px;" onchange="updateGroupPeopleCount('${mainCat.id}', this.value)">人` : ''}
+                        </div>
+                    </div>
+                    <div class="flex-box" style="margin-top:10px;"><input type="text" id="newSubCatName_${mainCat.id}" placeholder="新增子項名稱" style="margin:0; padding:4px; font-size:12px;"><button class="btn-sm" onclick="addSubCategory('${mainCat.id}')">新增小項</button></div>`;
+
+                mainCat.subCategories.forEach(subCat => {
+                    const isCollapsed = !!appState.collapsedSubs[subCat.id];
+                    const subDiv = document.createElement('div'); subDiv.className = 'sub-category';
+                    
+                    subDiv.innerHTML = `
+                        <div style="display:flex; align-items:center; justify-content:between; gap:8px; margin-bottom:6px;">
+                            <div style="display:flex; align-items:center; gap:6px; flex:1;">
+                                <button class="fold-btn" onclick="toggleSubCollapse('${subCat.id}')">${isCollapsed ? '[＋ 展開]' : '[－ 收折]'}</button>
+                                <h4 style="margin:0;">📂 ${subCat.name}</h4> 
+                                <span class="weight-badge" style="background-color:#8c6239;">${Number(getSubCategoryWeight(subCat).toFixed(1))}g</span>
+                            </div>
+                            <div>
+                                <button class="btn-sm btn-secondary" style="padding:2px 6px; font-size:11px;" onclick="renameSubCategory('${mainCat.id}', '${subCat.id}')">✏️</button>
+                                <button class="btn-sm btn-danger" style="padding:2px 6px; font-size:11px;" onclick="deleteSubCategory('${mainCat.id}', '${subCat.id}')">🗑️</button>
+                            </div>
+                        </div>`;
+
+                    if (!isCollapsed) {
+                        subCat.items.forEach((item, index) => {
+                            const originalGear = appState.gearRepository.find(g => g.id === item.repoId);
+                            if (originalGear) {
+                                const gearRow = document.createElement('div'); gearRow.className = 'gear-item-row';
+                                gearRow.innerHTML = `
+                                    <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
+                                        <div class="left-list-gear-meta">
+                                            <span class="left-list-gear-name">${getSmartIcon(originalGear.name)} ${originalGear.name}</span>
+                                            <span class="left-list-gear-weight">${Number((originalGear.weight).toFixed(2))} g</span>
+                                        </div>
+                                        <input type="text" value="${item.note || ''}" placeholder="✍️ 獨立備註" style="margin:0; flex:1; padding:4px 8px; font-size:12px; border-style:dashed;" onchange="updateItemNote('${mainCat.id}', '${subCat.id}', ${index}, this.value)">
+                                    </div>
+                                    <div class="flex-box" style="margin-left:15px; flex-shrink:0;">
+                                        <span>數量:</span>
+                                        <input type="number" value="${item.count}" min="1" style="width:45px; margin:0; padding:2px;" onchange="updateItemCount('${mainCat.id}', '${subCat.id}', ${index}, this.value)">
+                                        <button class="btn-sm btn-danger" onclick="removeGear('${mainCat.id}', '${subCat.id}', ${index})">移除</button>
+                                    </div>`;
+                                subDiv.appendChild(gearRow);
+                            }
+                        });
+                        if (subCat.items.length === 0) subDiv.innerHTML += '<p style="color:#6d4c41; font-size:12px; margin-left:10px;">尚無裝備，請從右側選擇加入</p>';
+                    } else {
+                        subDiv.innerHTML += `<p style="color:#797d7f; font-size:12px; margin-left:24px; font-style:italic;">已收合 ${subCat.items.length} 項裝備...</p>`;
+                    }
+                    mainDiv.appendChild(subDiv);
+                });
+                container.appendChild(mainDiv);
+            });
+        }
+
+        function renderStepChecklist() {
+            const container = document.getElementById('packingListContainer');
+            if(!container) return;
+            const currentList = getCurrentPackingList();
+            if (currentList.length === 0) { container.innerHTML = '<p style="color: #5d4037; padding:20px;">當前清單無裝備分類。</p>'; return; }
+
+            let html = `<p style="margin: 0 0 12px 0; font-size:14px; color:#6d4c41;">🌲 <b>全階梯樹狀清點模式</b>：</p><div class="step-checklist-container">`;
+            let rowCount = 0;
+            currentList.forEach((mainCat, mainIdx) => {
+                const catColor = catColors[mainIdx % catColors.length];
+                const sharedW = getMainCategoryWeight(mainCat, true);
+                
+                html += `
+                    <div class="step-main-row" style="background-color: ${hexToRgba(catColor, 0.25)}; color: var(--text);">
+                        📁 ${mainCat.name} <span style="font-size:12px; font-weight:normal; opacity:0.8;">(分攤分區重: ${Number(sharedW.toFixed(1))}g ${mainCat.isGroupGear ? '👥均分' : ''})</span>
+                    </div>
+                    <div class="step-sub-section">`;
+
+                mainCat.subCategories.forEach(subCat => {
+                    const isCollapsed = !!appState.collapsedSubs[subCat.id];
+                    html += `
+                        <div class="step-sub-row">
+                            <span>📂 ${subCat.name} <span style="font-size:11px; font-weight:normal; color:#797d7f;">(${Number(getSubCategoryWeight(subCat).toFixed(1))}g)</span></span>
+                            <button class="fold-btn" style="font-size:11px;" onclick="toggleSubCollapse('${subCat.id}')">${isCollapsed ? '[展開]' : '[收折]'}</button>
+                        </div>`;
+                    
+                    if (!isCollapsed) {
+                        subCat.items.forEach(item => {
+                            const gear = appState.gearRepository.find(g => g.id === item.repoId);
+                            if (gear) {
+                                rowCount++;
+                                html += `
+                                    <div class="step-gear-row" id="checkRow_${rowCount}">
+                                        <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0; margin-right:15px;">
+                                            <input type="checkbox" style="transform: scale(1.2); cursor:pointer; flex-shrink:0;" onchange="toggleCheckRow(${rowCount}, this.checked)">
+                                            <span class="gear-text-node" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><b>${getSmartIcon(gear.name)} ${gear.name}</b> x ${item.count}</span>
+                                        </div>
+                                        <div style="display:flex; align-items:center; justify-content:flex-end; gap:14px; flex-shrink:0; text-align:right;">
+                                            <span style="font-size:12px; color:#6d4c41; font-style:italic; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.note ? '✍️ ' + item.note : ''}</span>
+                                            <b style="width:65px; display:inline-block; font-size:13px; color:#3e2723;">${Number((gear.weight * item.count).toFixed(1))}g</b>
+                                        </div>
+                                    </div>`;
+                            }
+                        });
+                        if(subCat.items.length === 0) html += `<div style="font-size:12px; color:#94a3b8; padding:4px 24px;">(此分類下無任何裝備)</div>`;
+                    }
+                });
+                html += `</div>`; 
+            });
+            
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        function toggleCheckRow(rowNum, isChecked) {
+            const row = document.getElementById(`checkRow_${rowNum}`);
+            if(row) {
+                const textNode = row.querySelector('.gear-text-node');
+                if(isChecked) { row.classList.add('checked-bg'); if(textNode) textNode.classList.add('checked-text'); } 
+                else { row.classList.remove('checked-bg'); if(textNode) textNode.classList.remove('checked-text'); }
+            }
+        }
+
+        function renderTripSelect() {
+            const select = document.getElementById('tripSelect');
+            if(!select) return;
+            select.innerHTML = Object.keys(appState.trips).map(id => `<option value="${id}" ${id === appState.currentTripId ? 'selected' : ''}>${appState.trips[id].title}</option>`).join('');
+        }
+        
+        function openNewTripModal() {
+            const inputName = document.getElementById('modalNewTripName');
+            if(inputName) inputName.value = '';
+            
+            const select = document.getElementById('modalCopyStructureSelect');
+            if(select) {
+                select.innerHTML = '<option value="none">建立全新空白清單 (不複製任何架構)</option>' + 
+                    Object.keys(appState.trips).map(id => `<option value="${id}">複製「${appState.trips[id].title}」的分類架構</option>`).join('');
+            }
+            const modal = document.getElementById('newTripModal');
+            if(modal) modal.style.display = 'flex';
+        }
+        
+        function closeNewTripModal() { 
+            const modal = document.getElementById('newTripModal');
+            if(modal) modal.style.display = 'none'; 
+        }
+        
+        function submitNewTrip() {
+            const inputName = document.getElementById('modalNewTripName');
+            const selectCopy = document.getElementById('modalCopyStructureSelect');
+            const name = inputName ? inputName.value.trim() : '';
+            if (!name) return alert("請輸入行程清單名稱！");
+            
+            const copySourceId = selectCopy ? selectCopy.value : 'none';
+            const newId = 't_' + Date.now();
+            let copiedPackingList = [];
+            
+            if (copySourceId !== 'none' && appState.trips[copySourceId]) {
+                copiedPackingList = appState.trips[copySourceId].packingList.map(m => ({
+                    id: 'm_' + Math.random().toString(36).substr(2, 9),
+                    name: m.name,
+                    isGroupGear: m.isGroupGear || false,
+                    groupPeopleCount: m.groupPeopleCount || 1,
+                    subCategories: m.subCategories.map(s => ({
+                        id: 's_' + Math.random().toString(36).substr(2, 9),
+                        name: s.name,
+                        items: [] 
+                    }))
+                }));
+            }
+            
+            appState.trips[newId] = { title: name, packingList: copiedPackingList };
+            appState.currentTripId = newId;
+            closeNewTripModal(); 
+            saveToLocalStorage(); 
+            renderAll();
+        }
+
+        function switchTrip() {
+            const select = document.getElementById('tripSelect');
+            if(!select) return;
+            appState.currentTripId = select.value;
+            isChecklistMode = false;
+            
+            const chkBtn = document.getElementById('toggleChecklistBtn');
+            if(chkBtn) { chkBtn.className = "btn-sm btn-success"; chkBtn.innerText = "📋 開始清點打包"; }
+            
+            const prtBtn = document.getElementById('printPdfBtn'); if(prtBtn) prtBtn.style.display = "none";
+            const ctl = document.getElementById('listEditControls'); if(ctl) ctl.style.display = "block";
+            const rPanel = document.getElementById('rightMainPanel'); if(rPanel) rPanel.style.display = "block";
+            const titleBtn = document.getElementById('editTripTitleBtn'); if(titleBtn) titleBtn.style.display = "inline-block";
+            
+            saveToLocalStorage(); renderAll();
+        }
+
+        function deleteCurrentTrip() {
+            if (Object.keys(appState.trips).length <= 1) return alert("系統內必須保留至少一個行程打包清單！");
+            if (confirm(`確定要刪除「${appState.trips[appState.currentTripId].title}」嗎？`)) {
+                delete appState.trips[appState.currentTripId];
+                appState.currentTripId = Object.keys(appState.trips)[0];
+                saveToLocalStorage(); renderAll();
+            }
+        }
+
+        function renameTripTitle() {
+            const current = appState.trips[appState.currentTripId].title;
+            const name = prompt("請輸入新的清單主題名稱：", current);
+            if (name && name.trim()) { appState.trips[appState.currentTripId].title = name.trim(); saveToLocalStorage(); renderAll(); }
+        }
+
+        function renderProperties() {
+            const container = document.getElementById('propertyContainer');
+            if(!container) return;
+            container.innerHTML = appState.properties.map(p => `<span class="property-list-item"># ${p}<button class="delete-prop-btn" onclick="deleteProperty('${p}')">×</button></span>`).join('');
+        }
+
+        function addProperty() {
+            const input = document.getElementById('newPropertyName');
+            if(!input) return;
+            const name = input.value.trim();
+            if (name && !appState.properties.includes(name)) { appState.properties.push(name); input.value = ''; saveToLocalStorage(); renderAll(); }
+        }
+
+        function deleteProperty(propName) {
+            if (confirm(`確定要刪除「${propName}」這個性質標籤嗎？`)) {
+                appState.properties = appState.properties.filter(p => p !== propName);
+                appState.gearRepository.forEach(gear => { if (gear.props) gear.props = gear.props.filter(p => p !== propName); });
+                const filterSelect = document.getElementById('filterPropertySelect');
+                if (filterSelect && filterSelect.value === propName) filterSelect.value = 'all';
+                saveToLocalStorage(); renderAll();
+            }
+        }
+
+        function renderGearPropertyCheckboxes() {
+            const container = document.getElementById('gearPropertyCheckboxes');
+            if(!container) return;
+            container.innerHTML = appState.properties.map(p => `<label style="font-size: 13px; margin-right: 8px; user-select:none;"><input type="checkbox" value="${p}" class="gear-prop-cb"> ${p}</label>`).join('');
+        }
+
+        function createGearItem() {
+            const nameEl = document.getElementById('gearName');
+            const weightEl = document.getElementById('gearWeight');
+            const name = nameEl ? nameEl.value.trim() : '';
+            const weight = weightEl ? (parseFloat(weightEl.value) || 0) : 0;
+            if (!name) return alert('請輸入裝備名稱');
+            
+            const cbs = document.querySelectorAll('.gear-prop-cb:checked');
+            const selectedProps = cbs ? Array.from(cbs).map(cb => cb.value) : [];
+            
+            appState.gearRepository.push({ id: 'g_' + Date.now(), name: name, weight: weight, props: selectedProps, lastSelectedTarget: '' });
+            if(nameEl) nameEl.value = ''; if(weightEl) weightEl.value = '';
+            saveToLocalStorage(); renderAll();
+        }
+
+        function renderFilterSelect() {
+            const select = document.getElementById('filterPropertySelect'); if(!select) return;
+            const currentVal = select.value || 'all';
+            select.innerHTML = '<option value="all">顯示全部裝備</option>' + appState.properties.map(p => `<option value="${p}">${p}</option>`).join('');
+            select.value = appState.properties.includes(currentVal) ? currentVal : 'all';
+        }
+
+        function updateGearMemory(gearId, targetValue) {
+            const gear = appState.gearRepository.find(g => g.id === gearId); if (gear) { gear.lastSelectedTarget = targetValue; saveToLocalStorage(); }
+        }
+        function pullGearToTarget(gearId) {
+            const selectEl = document.getElementById(`targetSelect_${gearId}`); if (!selectEl || !selectEl.value) return alert('請先建立小項分類功能');
+            const [mainCatId, subCatId] = selectEl.value.split('|');
+            const subCat = appState.trips[appState.currentTripId].packingList.find(m => m.id === mainCatId)?.subCategories.find(s => s.id === subCatId);
+            if (subCat) {
+                const existing = subCat.items.find(i => i.repoId === gearId);
+                if (existing) existing.count += 1; else subCat.items.push({ repoId: gearId, count: 1, note: '' });
+                const gear = appState.gearRepository.find(g => g.id === gearId); if (gear) gear.lastSelectedTarget = selectEl.value;
+                saveToLocalStorage(); renderAll();
+            }
+        }
+        function deleteGearFromRepo(gearId) {
+            if (confirm(`確定要將此裝備從倉庫永久刪除嗎？`)) {
+                appState.gearRepository = appState.gearRepository.filter(g => g.id !== gearId);
+                Object.keys(appState.trips).forEach(tId => appState.trips[tId].packingList.forEach(m => m.subCategories.forEach(s => s.items = s.items.filter(i => i.repoId !== gearId))));
+                saveToLocalStorage(); renderAll();
+            }
+        }
+        function openEditPropModal(gearId) {
+            const gear = appState.gearRepository.find(g => g.id === gearId); if (!gear) return;
+            document.getElementById('modalGearId').value = gearId; document.getElementById('modalGearName').innerText = `修改：${gear.name}`;
+            document.getElementById('modalCheckboxes').innerHTML = appState.properties.map(p => `<label style="font-size:14px; user-select:none;"><input type="checkbox" value="${p}" class="modal-prop-cb" ${gear.props.includes(p) ? 'checked' : ''}> ${p}</label>`).join('');
+            document.getElementById('editPropModal').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('editPropModal').style.display = 'none'; }
+        function saveGearProperties() {
+            const gear = appState.gearRepository.find(g => g.id === document.getElementById('modalGearId').value);
+            if (gear) { gear.props = Array.from(document.querySelectorAll('.modal-prop-cb:checked')).map(cb => cb.value); closeModal(); saveToLocalStorage(); renderAll(); }
+        }
+        function updateItemNote(mainCatId, subCatId, index, text) {
+            const subCat = appState.trips[appState.currentTripId].packingList.find(m => m.id === mainCatId)?.subCategories.find(s => s.id === subCatId);
+            if (subCat && subCat.items[index]) { subCat.items[index].note = text.trim(); saveToLocalStorage(); }
+        }
+        function updateItemCount(mainCatId, subCatId, index, val) {
+            const subCat = appState.trips[appState.currentTripId].packingList.find(m => m.id === mainCatId)?.subCategories.find(s => s.id === subCatId);
+            if (subCat && subCat.items[index]) {
+                subCat.items[index].count = parseInt(val) || 1; saveToLocalStorage();
+                renderPackingList(); renderChart(); document.getElementById('totalWeightLabel').innerText = getTotalWeight();
+            }
+        }
+        function addMainCategory() {
+            const input = document.getElementById('newMainCatName');
+            const name = input ? input.value.trim() : ''; if (!name) return;
+            appState.trips[appState.currentTripId].packingList.push({ id: 'm_' + Date.now(), name: name, isGroupGear: false, groupPeopleCount: 1, subCategories: [] });
+            if(input) input.value = ''; saveToLocalStorage(); renderAll();
+        }
+        function renameMainCategory(mainCatId) {
+            const mainCat = appState.trips[appState.currentTripId].packingList.find(m => m.id === mainCatId);
+            if (mainCat) { const n = prompt('請輸入新大項名稱：', mainCat.name); if (n && n.trim()) { mainCat.name = n.trim(); saveToLocalStorage(); renderAll(); } }
+        }
+        function deleteMainCategory(mainCatId) {
+            if (confirm('確定要刪除整個大項嗎？')) { appState.trips[appState.currentTripId].packingList = appState.trips[appState.currentTripId].packingList.filter(m => m.id !== mainCatId); saveToLocalStorage(); renderAll(); }
+        }
+        function addSubCategory(mainCatId) {
+            const input = document.getElementById(`newSubCatName_${mainCatId}`);
+            const name = input ? input.value.trim() : ''; if (!name) return;
+            const mainCat = appState.trips[appState.currentTripId].packingList.find(m => m.id === mainCatId);
+            if (mainCat) { mainCat.subCategories.push({ id: 's_' + Date.now(), name: name, items: [] }); saveToLocalStorage(); renderAll(); }
+        }
+        function renameSubCategory(mainCatId, subCatId) {
+            const subCat = appState.trips[appState.currentTripId].packingList.find(m => m.id === mainCatId)?.subCategories.find(s => s.id === subCatId);
+            if (subCat) { const n = prompt('請輸入新小項名稱：', subCat.name); if (n && n.trim()) { subCat.name = n.trim(); saveToLocalStorage(); renderAll(); } }
+        }
+        function deleteSubCategory(mainCatId, subCatId) {
+            const mainCat = appState.trips[appState.currentTripId].packingList.find(m => m.id === mainCatId);
+            if (mainCat && confirm('確定要刪除此小項嗎？')) { mainCat.subCategories = mainCat.subCategories.filter(s => s.id !== subCatId); saveToLocalStorage(); renderAll(); }
+        }
+        function removeGear(mainCatId, subCatId, itemIndex) {
+            const subCat = appState.trips[appState.currentTripId].packingList.find(m => m.id === mainCatId)?.subCategories.find(s => s.id === subCatId);
+            if (subCat) { subCat.items.splice(itemIndex, 1); saveToLocalStorage(); renderAll(); }
+        }
+
+        function toggleChecklistMode() {
+            isChecklistMode = !isChecklistMode;
+            const btn = document.getElementById('toggleChecklistBtn');
+            const printBtn = document.getElementById('printPdfBtn');
+            if (isChecklistMode) {
+                if(btn) { btn.className = "btn-sm btn-danger"; btn.innerText = "🛠️ 返回編輯模式"; }
+                if(printBtn) printBtn.style.display = "inline-block";
+                document.getElementById('listEditControls').style.display = "none";
+                document.getElementById('rightMainPanel').style.display = "none";
+                document.getElementById('editTripTitleBtn').style.display = "none";
+                renderStepChecklist();
+            } else {
+                if(btn) { btn.className = "btn-sm btn-success"; btn.innerText = "📋 開始清點打包"; }
+                if(printBtn) printBtn.style.display = "none";
+                document.getElementById('listEditControls').style.display = "block";
+                document.getElementById('rightMainPanel').style.display = "block";
+                document.getElementById('editTripTitleBtn').style.display = "inline-block";
+                renderPackingList();
+            }
+        }
+
+        function exportData() {
+            const currentList = getCurrentPackingList();
+            const title = appState.trips[appState.currentTripId]?.title || "未命名清單";
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const downloadAnchor = document.createElement('a'); downloadAnchor.setAttribute("href", dataStr); downloadAnchor.setAttribute("download", `LighterPack_備份_${title}.json`);
+            document.body.appendChild(downloadAnchor); downloadAnchor.click(); downloadAnchor.remove();
+        }
+        
+        const modalEl = document.getElementById('editPropModal');
+        if(modalEl) {
+            modalEl.onclick = function(e) { if(e.target === this) closeModal(); }
+        }
+
+        function importData(event) {
+            const file = event.target.files ? event.target.files[0] : null; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || typeof parsed !== 'object') throw new Error("檔案損毀或非合法的 JSON 格式。");
+                    if (!parsed.currentTripId || !parsed.trips || !Array.isArray(parsed.gearRepository)) {
+                        throw new Error("備份檔案缺少核心系統節點欄位（如 trips 或 gearRepository）。");
+                    }
+                    
+                    appState = sanitizeDataStructure(parsed);
+                    isChecklistMode = false; 
+                    saveToLocalStorage(); 
+                    
+                    setTimeout(() => {
+                        renderAll();
+                        alert("🎉 資料整合校正成功！備份檔案已順利加載至系統中。");
+                    }, 50);
+                } catch(err) { 
+                    alert(`❌ 匯入失敗！\n原因：${err.message || '未知錯誤'}`); 
+                }
+            }; 
+            reader.readAsText(file); 
+            event.target.value = ''; 
+        }
+    </script>
+</body>
+</html>
